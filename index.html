@@ -76,7 +76,8 @@ $("#relock").onclick = async () => { for (const k of await caches.keys()) if (k.
 
 (async () => {
   if (!("serviceWorker" in navigator) || !window.caches || !crypto.subtle) { $("#err").textContent = "This browser can't open the preview · use a recent Chrome, Safari or Edge"; return; }
-  await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+  try { await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; }
+  catch { $("#go").disabled = true; $("#err").textContent = "This browser can't open the preview · use Chrome, Safari or Edge"; return; }
   ver = await (await fetch("version.json", { cache: "no-store" })).json();
   show(await unlocked());
 })();
