@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex" />
+<title>RVLáh Studio</title>
+<script>
+  // A page of the Studio opened without the unlock helper (refresh, new tab, shared link): go through the lock page and come back
+  const p = location.pathname, i = p.indexOf("/app/"), root = i >= 0 ? p.slice(0, i + 1) : "/" + (p.split("/")[1] || "") + "/";
+  location.replace(root + (i >= 0 ? "?next=" + encodeURIComponent(p.slice(i + 1) + location.search + location.hash) : ""));
+</script>

@@ -49,6 +49,9 @@
 const $ = (s) => document.querySelector(s), START = "app/studio/quick-v2.html";
 const NAME = (v) => `rvlah-studio-${v}`;
 let ver = null;
+// back here from a refreshed or shared Studio page: return to it once unlocked
+const NEXT = (() => { const n = new URLSearchParams(location.search).get("next") || ""; return /^app\/[\w\-./]+(\?[^#]*)?(#.*)?$/.test(n) && !n.includes("..") ? n : ""; })();
+const go = () => location.replace(NEXT || START);
 
 async function unlocked() { return ver && (await caches.has(NAME(ver.v))) && !!(await (await caches.open(NAME(ver.v))).match(new URL(START, location.href).href)); }
 function show(open) { $("#lock").hidden = open; $("#open").hidden = !open; if (!open) $("#pw").focus(); }
@@ -67,11 +70,11 @@ async function unlock(pass) {
 
 $("#lock").addEventListener("submit", async (e) => {
   e.preventDefault(); $("#err").textContent = ""; $("#go").disabled = true; $("#go").textContent = "Opening…";
-  try { await unlock($("#pw").value); location.href = START; }
+  try { await unlock($("#pw").value); go(); }
   catch (x) { $("#err").textContent = x?.name === "OperationError" ? "Wrong password · try again" : "Couldn't open · check the connection and retry"; $("#pw").select(); }
   finally { $("#go").disabled = false; $("#go").textContent = "Open"; }
 });
-$("#enter").onclick = () => (location.href = START);
+$("#enter").onclick = go;
 $("#relock").onclick = async () => { for (const k of await caches.keys()) if (k.startsWith("rvlah-studio-")) await caches.delete(k); show(false); };
 
 (async () => {
@@ -79,7 +82,11 @@ $("#relock").onclick = async () => { for (const k of await caches.keys()) if (k.
   try { await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; }
   catch { $("#go").disabled = true; $("#err").textContent = "This browser can't open the preview · use Chrome, Safari or Edge"; return; }
   ver = await (await fetch("version.json", { cache: "no-store" })).json();
-  show(await unlocked());
+  const open = await unlocked();
+  // forward at once, but never in a loop (the helper may be missing in this browser)
+  const last = +sessionStorage.getItem("rvlah-studio.bounce") || 0;
+  if (open && NEXT && Date.now() - last > 8000) { sessionStorage.setItem("rvlah-studio.bounce", Date.now()); return go(); }
+  show(open);
 })();
 </script>
 </body>
